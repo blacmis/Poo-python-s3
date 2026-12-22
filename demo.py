@@ -1,50 +1,55 @@
-"""Séance 2 - Script de démonstration de la classe Equipement."""
+"""Séance 3 - Démonstration de la classe Equipement sécurisée."""
 
-from datetime import date
 from equipement import Equipement
 
-parc = [
-    Equipement("E01", "Ordinateur", date(2023, 3, 15)),
-    Equipement("E02", "Serveur", date(2021, 9, 1), "en service"),
-    Equipement("E03", "Imprimante", date(2025, 6, 20)),
-    Equipement("E04", "Ordinateur", date(2024, 11, 5), "en service"),
+LIGNES = [
+    "E01;Ordinateur;2023-03-15;neuf",
+    "E02;Serveur;2021-09-01;en service",
+    "E03;Imprimante;2025-06-20;neuf",
+    "E04;Ordinateur;2024-11-05;en service",
+    "E05;Scanner;2022-02-10;cassé",
+    "X;Routeur;2022-02-10;neuf",
+    "E06;Switch;2024-13-01;neuf",
 ]
 
 
-def chercher_equipement(parc, identifiant):
-    """Renvoie l'objet trouvé, ou None."""
-    for equipement in parc:
-        if equipement.identifiant == identifiant:
-            return equipement
-    return None
-
-
-def compter_par_etat(parc):
-    """Renvoie un dictionnaire {etat: nombre d'équipements}."""
-    compteurs = {}
-    for equipement in parc:
-        compteurs[equipement.etat] = compteurs.get(equipement.etat, 0) + 1
-    return compteurs
+def charger_parc(lignes):
+    """Construit la liste d'équipements, en ignorant les lignes invalides."""
+    parc = []
+    for ligne in lignes:
+        try:
+            parc.append(Equipement.depuis_ligne(ligne))
+        except ValueError as erreur:
+            print(f"Ligne ignorée ({ligne}) : {erreur}")
+    return parc
 
 
 def main():
-    reference = date(2026, 12, 1)
+    print("--- Chargement ---")
+    parc = charger_parc(LIGNES)
+    print(f"{len(parc)} équipements chargés")
 
-    print("--- Parc ---")
-    for equipement in parc:
-        print(equipement)
+    print("--- Parc trié par date d'achat ---")
+    for equipement in sorted(parc):
+        print(equipement.date_achat.isoformat(), equipement)
+    print("Plus ancien :", min(parc).identifiant)
+    print("Plus récent :", max(parc).identifiant)
 
-    e03 = chercher_equipement(parc, "E03")
-    e03.changer_etat("en panne")
-    print(e03, "-> en panne ?", e03.est_en_panne())
+    print("--- Opérations refusées ---")
+    pc = parc[0]
+    try:
+        pc.etat = "xyz"
+    except ValueError as erreur:
+        print("Refusé :", erreur)
+    try:
+        pc.identifiant = "Z9"
+    except AttributeError as erreur:
+        print("Refusé :", erreur)
 
-    print(f"--- Garantie expirée au {reference.isoformat()} ---")
-    for equipement in parc:
-        if equipement.garantie_expiree(reference):
-            print(f"{equipement.identifiant} {equipement.anciennete(reference)} jours")
-
-    print("--- Compteurs ---")
-    print(compter_par_etat(parc))
+    print("--- Égalité ---")
+    copie = Equipement("E01", "Ordinateur", parc[1].date_achat)
+    print(pc == copie, pc is copie, hash(pc) == hash(copie))
+    print(len({pc, copie}), "équipement distinct dans l'ensemble")
 
 
 if __name__ == "__main__":
